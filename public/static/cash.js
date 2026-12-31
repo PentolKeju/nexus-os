@@ -15,7 +15,9 @@ function cashSummary(text) {
       if (c==='\n')data.push(row.splice(0));
     } else word+=c;
   }
-  if(quoted || data.shift()?.join(',')!=='date,description,type,amount'||!data.length||data.length>1000)
+  const header=data.shift();
+  const columns=['date','description','type','amount'];
+  if(quoted || header?.length!==columns.length || columns.some((name,i)=>header[i]!==name) || !data.length || data.length>1000)
     throw Error('Use date,description,type,amount and 1–1,000 rows.');
   const sums=new Map(),total={income:0n,expense:0n};
   for (const [i,item] of data.entries()){
