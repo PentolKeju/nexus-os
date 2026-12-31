@@ -57,6 +57,23 @@ test('notes and projects, reject insecure links, unlink without losing a task',a
   assert.equal((await r('tasks/'+t.id)).status,'done');
   assert.equal(await r('tasks/'+t.id+'/download'),'Manual result');
 });
+test('CSV headers must contain four distinct fields, even when quoted',()=>{
+  const summarize=vm.runInNewContext(readFileSync('public/static/cash.js','utf8')+'\ncashSummary');
+  const row='\r\n2026-12-31,"delivery, downtown",expense,3.20';
+  assert.throws(()=>summarize('"date,description",type,amount'+row),/Use date/);
+  assert.throws(()=>summarize('date,description,"type,amount"'+row),/Use date/);
+  assert.match(summarize('"date","description","type","amount"'+row),/Net -3\.20/);
+});
+test('CSV groups cents by calendar month regardless of input order',()=>{
+  const summarize=vm.runInNewContext(readFileSync('public/static/cash.js','utf8')+'\ncashSummary');
+  const result=summarize([
+    'date,description,type,amount',
+    '2026-01-01,Shipping,expense,0.10',
+    '2025-12-31,Order,income,2.99',
+    '2026-01-02,Order,income,0.09'
+  ].join('\n'));
+  assert.match(result,/Net 2\.98\n\nMonthly net\n2025-12  2\.99\n2026-01  -0\.01$/);
+});
 test('CSV processed in browser, totals only stored, strict dates and exact cents',async()=>{
   const summarize=vm.runInNewContext(readFileSync('public/static/cash.js','utf8')+'\ncashSummary');
   const summary=summarize('date,description,type,amount\n2026-01-01,"private, memo",income,1.10\n2026-01-02,lunch,expense,0.01');
